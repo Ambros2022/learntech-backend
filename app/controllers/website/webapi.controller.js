@@ -3,6 +3,7 @@ require("dotenv").config();
 const db = require("../../models");
 const axios = require("axios");
 const path = require('path');
+const { pushLeadToHeadstart } = require("../../services/headstartCrm.service");
 const sendsearch = require("../../utility/Customsearch");
 const fileTypes = require("../../config/fileTypes");
 const state = db.state;
@@ -858,39 +859,107 @@ async function LandingPagedoPostRequest(leadData) {
     console.error("Error making API request:", error);
   }
 }
+function buildHeadstartInputFromRequest(req, enquiryId, { prefix, defaultSource, defaultCampaign }) {
+  const body = req.body || {};
+  const rawNotes = body.description || body.message || "";
+  const rawContact = body.contact_number || body.contact || "";
+  const rawLocation = body.location || "";
+  const rawCourse = body.course_in_mind || body.class || "";
+  const rawCampus = body.campus || body.college_name || body.school_name || body.school || "";
+
+  return {
+    externalLeadId: enquiryId ? `${prefix}-${enquiryId}` : undefined,
+    fullName: body.name || "",
+    email: body.email || "",
+    mobileNumber: rawContact,
+    state: body.state || rawLocation,
+    city: body.city,
+    location: rawLocation,
+    campus: body.campus || rawCampus,
+    course: rawCourse,
+    specialization: body.specialization,
+    collegeName: body.college_name || rawCampus,
+    school: body.school_name || body.school,
+    studentClass: body.class,
+    preferredCountry: body.country,
+    bankName: body.bank_name,
+    utmSource: body.utm_source || body.lead_source || body.Source || body.sourse || defaultSource,
+    utmMedium: body.utm_medium,
+    utmCampaign: body.utm_campaign || body.SourceCampaign || body.sourceCampaign || body.sourse || body.page || defaultCampaign,
+    sourceCampaign: body.SourceCampaign || body.sourceCampaign || body.sourse || body.page || defaultCampaign,
+    utmKeyword: body.utm_keyword || body.utm_term,
+    referrerUrl: req.get("referer"),
+    fullUrl: body.current_url,
+    notes: rawNotes,
+    neetRank: body.neetrank,
+    gender: body.gender,
+  };
+}
+
 exports.enquiry = async (req, res) => {
   try {
     // Validate input data
-    const { name, email, contact_number, location, course_in_mind, college_name, school_name, description, current_url } = req.body;
+    const {
+      name,
+      email,
+      contact_number,
+      contact,
+      location,
+      city,
+      bank_name,
+      course_in_mind,
+      college_name,
+      school_name,
+      description,
+      message,
+      current_url,
+      country,
+      Source,
+      SourceCampaign,
+    } = req.body;
+
+    const resolvedContact = contact_number || contact || null;
+    const resolvedDescription = description || message || (country ? `Preferred Country: ${country}` : null);
+    const resolvedCourse = course_in_mind || (country ? `MBBS Abroad (${country})` : null);
+    const truncatedUrl = current_url ? String(current_url).slice(0, 255) : null;
+
     // Create enquiry
     const enquiryDetails = await enquiry.create({
       name,
       email,
-      contact_number: contact_number || null,
+      contact_number: resolvedContact,
       location: location || null,
-      course_in_mind: course_in_mind || null,
+      city: city || null,
+      bank_name: bank_name || null,
+      course_in_mind: resolvedCourse,
       college_name: college_name || null,
       school_name: school_name || null,
-      description: description || null,
-      current_url: current_url || null,
+      description: resolvedDescription,
+      current_url: truncatedUrl,
     });
 
     const leadData = {
       name: name || null,
       email: email || null,
-      contact_number: contact_number || null,
+      contact_number: resolvedContact,
       location: location || null,
-      course_in_mind: course_in_mind || null,
-      college_name: college_name || null,
+      course_in_mind: resolvedCourse,
+      college_name: college_name || school_name || null,
       school_name: school_name || null,
-      description: description || null,
+      description: resolvedDescription,
       current_url: current_url || null,
-      Source: "Website",
-      SourceCampaign: "Learntech Website",
+      Source: Source || "Website",
+      SourceCampaign: SourceCampaign || "Learntech Website",
     };
 
-
     doPostRequest(leadData);
+    pushLeadToHeadstart(
+      buildHeadstartInputFromRequest(req, enquiryDetails?.id, {
+        prefix: "learntech-enq",
+        defaultSource: "Website",
+        defaultCampaign: "Learntech Website",
+      })
+    );
 
     res.status(200).send({
       status: 1,
@@ -904,42 +973,84 @@ exports.enquiry = async (req, res) => {
       message: "An error occurred while processing your request",
       error: error.message,
     });
-  };
+  }
 };
 exports.LandingPageEnquiry = async (req, res) => {
   try {
     // Validate input data
-    const { name, email, contact_number, location, course_in_mind, college_name, school_name, description, current_url, SourceCampaign, neetrank,Source } = req.body;
+    const {
+      name,
+      email,
+      contact_number,
+      contact,
+      location,
+      city,
+      state,
+      bank_name,
+      course_in_mind,
+      specialization,
+      college_name,
+      campus,
+      school_name,
+      description,
+      message,
+      current_url,
+      SourceCampaign,
+      neetrank,
+      Source,
+    } = req.body;
+
+    const resolvedContact = contact_number || contact || null;
+    const resolvedCollege = campus || college_name || null;
+    const resolvedCourse =
+      specialization && course_in_mind
+        ? `${course_in_mind}, ${specialization}`
+        : course_in_mind || null;
+    const resolvedLocation =
+      state && city
+        ? `${city}, ${state}`
+        : location || state || city || null;
+    const resolvedDescription = description || message || null;
+    const truncatedUrl = current_url ? String(current_url).slice(0, 255) : null;
+
     // Create enquiry
     const enquiryDetails = await enquiry.create({
       name,
       email,
-      contact_number: contact_number || null,
-      location: location || null,
-      course_in_mind: course_in_mind || null,
-      college_name: college_name || null,
+      contact_number: resolvedContact,
+      location: resolvedLocation,
+      city: city || null,
+      bank_name: bank_name || null,
+      course_in_mind: resolvedCourse,
+      college_name: resolvedCollege,
       school_name: school_name || null,
-      description: description || null,
-      current_url: current_url || null,
+      description: resolvedDescription,
+      current_url: truncatedUrl,
     });
 
     const leadData = {
       name: name || null,
       email: email || null,
-      contact_number: contact_number || null,
-      location: location || null,
-      course_in_mind: course_in_mind || null,
-      college_name: college_name || null,
+      contact_number: resolvedContact,
+      location: resolvedLocation,
+      course_in_mind: resolvedCourse,
+      college_name: resolvedCollege,
       school_name: school_name || null,
-      description: description || null,
+      description: resolvedDescription,
       current_url: current_url || null,
       neetrank: neetrank || null,
       Source: Source || "Landing Page",
       SourceCampaign: SourceCampaign || "Landing Page Campaign",
     };
 
-
     LandingPagedoPostRequest(leadData);
+    pushLeadToHeadstart(
+      buildHeadstartInputFromRequest(req, enquiryDetails?.id, {
+        prefix: "learntech-lp",
+        defaultSource: "Google Ads",
+        defaultCampaign: "Landing Page Campaign",
+      })
+    );
 
     res.status(200).send({
       status: 1,
@@ -953,7 +1064,7 @@ exports.LandingPageEnquiry = async (req, res) => {
       message: "An error occurred while processing your request",
       error: error.message,
     });
-  };
+  }
 };
 
 exports.allbanners = async (req, res) => {

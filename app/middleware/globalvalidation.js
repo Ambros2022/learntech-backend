@@ -1232,16 +1232,17 @@ const enquirySchema = [
     .isLength({ max: 150 })
     .withMessage("Name should be less than 150 character"),
   body("email").exists({ checkFalsy: true }).withMessage("Email is required"),
-  body("contact_number")
-    .exists({ checkFalsy: true })
-    .withMessage("contact_numberr is required"),
+  body("contact_number").custom((value, { req }) => {
+    if (!value && !req.body.contact) {
+      throw new Error("contact_number is required");
+    }
+    return true;
+  }),
   body("current_url")
     .exists({ checkFalsy: true })
     .withMessage("url is required")
-    .isLength({ max: 300 })
-    .withMessage("url should be less than 300 character"),
-
-
+    .isLength({ max: 2000 })
+    .withMessage("url should be less than 2000 character"),
 ];
 
 const authorSchema = [
