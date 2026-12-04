@@ -4,6 +4,7 @@ const axios = require("axios");
 var https = require("https");
 require("dotenv").config();
 const path = require("path");
+const { pushLeadToHeadstart } = require("../../services/headstartCrm.service");
 const about = db.abouts;
 const team = db.team;
 const pages = db.page;
@@ -930,6 +931,31 @@ exports.enquiry = async (req, res) => {
     // return console.log(leadData);
 
     doPostRequest(leadData);
+    pushLeadToHeadstart({
+      externalLeadId: enquiryDetails?.id ? `learntech-home-enq-${enquiryDetails.id}` : undefined,
+      fullName: lname,
+      email: lemail,
+      mobileNumber: lphone || req.body.contact_number,
+      state: req.body.state || lstate,
+      city: req.body.city,
+      location: lstate,
+      campus: req.body.campus,
+      course: lcourse,
+      specialization: req.body.specialization,
+      collegeName: req.body.college_name,
+      school: req.body.school || req.body.school_name,
+      studentClass: req.body.class,
+      utmSource: req.body.utm_source || req.body.lead_source || req.body.Source || req.body.sourse || "Website",
+      utmMedium: req.body.utm_medium,
+      utmCampaign: req.body.utm_campaign || req.body.SourceCampaign || req.body.sourse || req.body.page || "Learntech Website",
+      sourceCampaign: req.body.SourceCampaign || req.body.sourse || req.body.page || "Learntech Website",
+      utmKeyword: req.body.utm_keyword || req.body.utm_term,
+      referrerUrl: req.get("referer"),
+      fullUrl: req.body.current_url,
+      notes: lnotes || req.body.message,
+      neetRank: req.body.neetrank,
+      gender: req.body.gender,
+    });
 
     let currentpageurl = req.body.current_url;
     let customurls = [
@@ -1120,6 +1146,32 @@ exports.landingpageenquiry = async (req, res) => {
     if (!mohanbabu.includes(currentpageurl)) {
       doPostRequestlanding(leadData);
     }
+
+    pushLeadToHeadstart({
+      externalLeadId: enquiryDetails?.id ? `learntech-home-lp-${enquiryDetails.id}` : undefined,
+      fullName: lname,
+      email: lemail,
+      mobileNumber: lphone || req.body.contact_number,
+      state: req.body.state || lstate,
+      city: req.body.city,
+      location: customstate || lstate,
+      campus: req.body.campus || customcollege,
+      course: lcourse,
+      specialization: req.body.specialization,
+      collegeName: customcollege,
+      school: req.body.school || req.body.school_name,
+      studentClass: req.body.class,
+      utmSource: req.body.utm_source || req.body.lead_source || req.body.Source || lsourse || "Google Ads",
+      utmMedium: req.body.utm_medium,
+      utmCampaign: req.body.utm_campaign || req.body.SourceCampaign || req.body.sourse || req.body.page || "Landing Page Campaign",
+      sourceCampaign: req.body.SourceCampaign || req.body.sourse || req.body.page || "Landing Page Campaign",
+      utmKeyword: req.body.utm_keyword || req.body.utm_term,
+      referrerUrl: req.get("referer"),
+      fullUrl: currentpageurl,
+      notes: lnotes || req.body.message,
+      neetRank: lneetscore,
+      gender: req.body.gender,
+    });
 
     if (mohanbabu.includes(currentpageurl) && req.body.state) {
       let astate = req.body.state ? req.body.state : "";
@@ -1343,6 +1395,28 @@ exports.horizonschoolenquiry = async (req, res) => {
     };
     // school CRM
     HorizonschoolCRM(schoolcrmlead);
+    pushLeadToHeadstart({
+      externalLeadId: enquiryDetails?.id ? `learntech-home-school-${enquiryDetails.id}` : undefined,
+      fullName: lname,
+      email: lemail,
+      mobileNumber: lphone || req.body.contact_number,
+      state: req.body.state || lstate,
+      city: req.body.city,
+      location: lstate,
+      school: lschool,
+      studentClass: lclass,
+      collegeName: lschool,
+      course: lclass,
+      utmSource: req.body.utm_source || req.body.Source || lsourse || "Google Ads",
+      utmMedium: req.body.utm_medium,
+      utmCampaign: req.body.utm_campaign || req.body.SourceCampaign || req.body.sourse || "School Enquiry",
+      sourceCampaign: req.body.SourceCampaign || req.body.sourse || "School Enquiry",
+      utmKeyword: req.body.utm_keyword || req.body.utm_term,
+      referrerUrl: req.get("referer"),
+      fullUrl: req.body.current_url,
+      notes: lnotes || req.body.message,
+      gender: lgender,
+    });
 
     return res.status(200).send({
       status: 1,
