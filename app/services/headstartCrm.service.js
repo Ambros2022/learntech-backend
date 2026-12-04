@@ -184,8 +184,22 @@ function normalizeMobileNumber(rawPhone) {
   if (digitsOnly.length === 11 && digitsOnly.startsWith("0")) {
     return digitsOnly.slice(1);
   }
-  if (cleaned.startsWith("+") && digitsOnly.length > 0) {
-    return `+${digitsOnly}`;
+  if (cleaned.startsWith("+")) {
+    for (const entry of DIAL_CODE_COUNTRY_MAP) {
+      if (entry.prefix !== "91" && digitsOnly.startsWith(entry.prefix)) {
+        const local = digitsOnly.slice(entry.prefix.length);
+        if (local.length === 10) return local;
+        if (local.length > 0 && local.length < 10) {
+          return local.padStart(10, "0");
+        }
+      }
+    }
+  }
+  if (digitsOnly.length > 10) {
+    return digitsOnly.slice(-10);
+  }
+  if (digitsOnly.length >= 7 && digitsOnly.length < 10) {
+    return digitsOnly.padStart(10, "0");
   }
   return cleaned;
 }
@@ -470,6 +484,9 @@ function buildLeadPayload(input) {
   if (freeCity) extraFields.learntech_city = freeCity;
 
   const extraContextParts = [];
+  if (countryCode !== "IN" && input.mobileNumber && String(input.mobileNumber).trim()) {
+    extraContextParts.push(`Mobile: ${String(input.mobileNumber).trim()}`);
+  }
   if (input.bankName && String(input.bankName).trim()) {
     extraContextParts.push(`Bank: ${String(input.bankName).trim()}`);
   }
