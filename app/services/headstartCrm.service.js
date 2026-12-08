@@ -527,6 +527,15 @@ function buildLeadPayload(input) {
   if (sourceCampaign) {
     extraFields.learntech_source_campaign = String(sourceCampaign).trim();
   }
+  const leadSource =
+    (utmSource && String(utmSource).trim()) ||
+    (input.sourceCampaign && String(input.sourceCampaign).trim());
+  if (leadSource) {
+    extraFields.learntech_lead_source = leadSource;
+    extraFields.learntech_source = leadSource;
+    extraFields.lead_source = leadSource;
+    extraFields["Lead Source"] = leadSource;
+  }
 
   if (Object.keys(extraFields).length > 0) {
     payload.extra_fields = extraFields;

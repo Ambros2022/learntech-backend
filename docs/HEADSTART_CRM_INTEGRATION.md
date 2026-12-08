@@ -89,3 +89,4 @@ All 11 configured `Lead Extra Fields` in Headstart CRM (`LT LP1`) are populated 
 | NEET Rank | `learntech_neet_rank` | `neetrank` |
 | Lead Gender | `learntech_gender` | `gender` |
 | Source Campaign | `learntech_source_campaign` | `utm_campaign` / `SourceCampaign` / `sourse` / `utm_source` |
+| Lead Source | `learntech_lead_source` / `learntech_source` / `lead_source` / `Lead Source` | `utm_source` from URL or `Source` / `lead_source` / `"Website"` / `"Google Ads"` |
