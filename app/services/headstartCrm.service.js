@@ -278,6 +278,22 @@ function parseLocation(rawState, rawCity, rawLocation) {
     city = String(rawCity).trim();
   }
 
+  // Infer state_code KA for major Karnataka cities when no explicit state matched
+  if (stateCode === "OT" && city) {
+    const cityLower = city.toLowerCase();
+    if (
+      cityLower === "bangalore" ||
+      cityLower === "bengaluru" ||
+      cityLower === "mysore" ||
+      cityLower === "mysuru" ||
+      cityLower === "mangalore" ||
+      cityLower === "mangaluru"
+    ) {
+      stateCode = "KA";
+      resolvedStateName = "Karnataka";
+    }
+  }
+
   return { stateCode, city, resolvedStateName };
 }
 
@@ -454,11 +470,13 @@ function buildLeadPayload(input) {
   if (fullUrl) payload.full_url = fullUrl;
 
   // Free-text custom fields (always visible in Headstart CRM "Lead Details" tab
-  // matching all 11 configured Lead Extra Fields for LT LP1)
+  // matching all configured Lead Extra Fields)
   const extraFields = {};
-  const freeCampus =
+  const freeCollege =
     (input.collegeName && String(input.collegeName).trim()) ||
-    (input.school && String(input.school).trim()) ||
+    (input.school && String(input.school).trim());
+  const freeCampus =
+    freeCollege ||
     resolvedCampus ||
     fallbackFreeCampus;
   const freeCourse =
@@ -471,13 +489,15 @@ function buildLeadPayload(input) {
     (input.state && String(input.state).trim());
   const freeState =
     resolvedStateName ||
-    (input.state && String(input.state).trim()) ||
     (stateCode && stateCode !== "OT" ? stateCode : undefined);
   const freeCity =
     (input.city && String(input.city).trim()) ||
     (city && city !== "Other" ? city : undefined);
 
   if (freeCampus) extraFields.learntech_campus = freeCampus;
+  if (freeCollege || resolvedCampus || fallbackFreeCampus) {
+    extraFields.learntech_college = freeCollege || resolvedCampus || fallbackFreeCampus;
+  }
   if (freeCourse) extraFields.learntech_course = freeCourse;
   if (freeLocation) extraFields.learntech_location = freeLocation;
   if (freeState) extraFields.learntech_state = freeState;
@@ -520,6 +540,16 @@ function buildLeadPayload(input) {
   if (input.gender && String(input.gender).trim()) {
     extraFields.learntech_gender = String(input.gender).trim();
   }
+  if (input.currentQualification && String(input.currentQualification).trim()) {
+    extraFields.learntech_current_educational_status = String(
+      input.currentQualification
+    ).trim();
+  }
+  if (input.admissionsProcessPlan && String(input.admissionsProcessPlan).trim()) {
+    extraFields.learntech_admissions_process_plan = String(
+      input.admissionsProcessPlan
+    ).trim();
+  }
   const sourceCampaign =
     utmCampaign ||
     (input.sourceCampaign && String(input.sourceCampaign).trim()) ||
@@ -531,10 +561,7 @@ function buildLeadPayload(input) {
     (utmSource && String(utmSource).trim()) ||
     (input.sourceCampaign && String(input.sourceCampaign).trim());
   if (leadSource) {
-    extraFields.learntech_lead_source = leadSource;
     extraFields.learntech_source = leadSource;
-    extraFields.lead_source = leadSource;
-    extraFields["Lead Source"] = leadSource;
   }
 
   if (Object.keys(extraFields).length > 0) {
