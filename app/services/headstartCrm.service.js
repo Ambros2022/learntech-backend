@@ -494,14 +494,10 @@ function buildLeadPayload(input) {
     (input.city && String(input.city).trim()) ||
     (city && city !== "Other" ? city : undefined);
 
-  if (freeCampus) extraFields.learntech_campus = freeCampus;
-  if (freeCollege || resolvedCampus || fallbackFreeCampus) {
-    extraFields.learntech_college = freeCollege || resolvedCampus || fallbackFreeCampus;
-  }
-  if (freeCourse) extraFields.learntech_course = freeCourse;
-  if (freeLocation) extraFields.learntech_location = freeLocation;
-  if (freeState) extraFields.learntech_state = freeState;
-  if (freeCity) extraFields.learntech_city = freeCity;
+  if (freeCourse) extraFields.lead_key_1 = freeCourse;
+  if (freeLocation) extraFields.lead_key_2 = freeLocation;
+  if (freeState) extraFields.lead_key_4 = freeState;
+  if (freeCity) extraFields.lead_key_5 = freeCity;
 
   const extraContextParts = [];
   if (countryCode !== "IN" && input.mobileNumber && String(input.mobileNumber).trim()) {
@@ -523,45 +519,45 @@ function buildLeadPayload(input) {
     .join(" | ");
 
   if (combinedMessage) {
-    extraFields.learntech_message = combinedMessage;
-    extraFields.learntech_note = combinedMessage;
+    extraFields.lead_key_3 = combinedMessage;
+    extraFields.lead_key_6 = combinedMessage;
   } else if (resolvedSpecialization || freeCampus || freeCourse) {
     const noteParts = [freeCampus, freeCourse].filter(Boolean);
     if (noteParts.length > 0) {
-      extraFields.learntech_note = noteParts.join(" | ");
+      extraFields.lead_key_6 = noteParts.join(" | ");
     }
   }
 
   if (input.neetRank && String(input.neetRank).trim()) {
     const neetVal = String(input.neetRank).trim();
-    extraFields.learntech_neet_score = neetVal;
-    extraFields.learntech_neet_rank = neetVal;
+    extraFields.lead_key_7 = neetVal;
+    extraFields.lead_key_8 = neetVal;
   }
   if (input.gender && String(input.gender).trim()) {
-    extraFields.learntech_gender = String(input.gender).trim();
+    extraFields.lead_key_9 = String(input.gender).trim();
   }
-  if (input.currentQualification && String(input.currentQualification).trim()) {
-    extraFields.learntech_current_educational_status = String(
-      input.currentQualification
-    ).trim();
-  }
-  if (input.admissionsProcessPlan && String(input.admissionsProcessPlan).trim()) {
-    extraFields.learntech_admissions_process_plan = String(
-      input.admissionsProcessPlan
-    ).trim();
-  }
+  if (freeCampus) extraFields.lead_key_10 = freeCampus;
   const sourceCampaign =
     utmCampaign ||
     (input.sourceCampaign && String(input.sourceCampaign).trim()) ||
     (utmSource && String(utmSource).trim());
   if (sourceCampaign) {
-    extraFields.learntech_source_campaign = String(sourceCampaign).trim();
+    extraFields.lead_key_11 = String(sourceCampaign).trim();
+  }
+  if (freeCollege || resolvedCampus || fallbackFreeCampus) {
+    extraFields.lead_key_12 = freeCollege || resolvedCampus || fallbackFreeCampus;
+  }
+  if (input.admissionsProcessPlan && String(input.admissionsProcessPlan).trim()) {
+    extraFields.lead_key_13 = String(input.admissionsProcessPlan).trim();
+  }
+  if (input.currentQualification && String(input.currentQualification).trim()) {
+    extraFields.lead_key_14 = String(input.currentQualification).trim();
   }
   const leadSource =
     (utmSource && String(utmSource).trim()) ||
     (input.sourceCampaign && String(input.sourceCampaign).trim());
   if (leadSource) {
-    extraFields.learntech_source = leadSource;
+    extraFields.lead_key_15 = leadSource;
   }
 
   if (Object.keys(extraFields).length > 0) {
